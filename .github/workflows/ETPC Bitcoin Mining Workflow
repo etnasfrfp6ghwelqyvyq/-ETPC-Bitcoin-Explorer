@@ -1,0 +1,10 @@
+ETPC Bitcoin Mining Workflow
+Workflow configuration
+Name: ETPC_BTC_MINING_MONITOR
+Trigger: Time Interval
+Interval: 5 Minutes
+Device: Antminer S21
+Pool: Braiins Pool
+Account: Braiins.ETPC.S21
+Worker: ETPC.S21
+Timezone: Asia/Bangkok
