@@ -2,11 +2,11 @@ ETPC BITCOIN MINING
 
 Official Bitcoin Mining Project
 
-"Bitcoin" (https://img.shields.io/badge/Bitcoin-Mainnet-orange)
-"Mining" (https://img.shields.io/badge/Mining-Proof%20of%20Work-green)
-"Algorithm" (https://img.shields.io/badge/Algorithm-SHA--256d-blue)
-"Python" (https://img.shields.io/badge/Python-3.12%2B-yellow)
-"Organization" (https://img.shields.io/badge/Organization-ETPC-black)
+"Bitcoin" https://www.bitcoin.com/th/what-is-bitcoin-mining/
+"Mining" https://th.beincrypto.com/learn/what-is-bitcoin-mining/
+"Algorithm" https://blog.bitazza.co.th/th/blog/what-is-algorithm
+"Pytho n"https://cs50.harvard.edu/python/psets/4/bitcoin/
+"Organization" https://www.bitcoin.com/th/get-started/bitcoin/
 
 ---
 
