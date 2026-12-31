@@ -136,7 +136,7 @@ ETPC-Bitcoin-Mining/
 
 7. INSTALLATION
 
-git clone https://github.com/ETPC-Bitcoin-Mempool/ETPC-Bitcoin-Mining.git
+https://www.bitcoin.com/explorer/btc/block
 
 cd ETPC-Bitcoin-Mining
 
