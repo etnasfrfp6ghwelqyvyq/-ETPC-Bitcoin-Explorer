@@ -1,0 +1,159 @@
+
+₿ ETPC Bitcoin Explorer
+A self-hosted Bitcoin blockchain explorer powered by Bitcoin Core RPC.
+� � � �
+ภาษาไทย · English
+
+ภาพรวม
+ETPC Bitcoin Explorer เป็นเว็บแอปสำหรับตรวจสอบข้อมูลจาก Bitcoin Core Node ผ่าน RPC และ REST API โดยเน้นการใช้งานแบบ self-hosted ภายในเครื่องหรือเครือข่ายที่เชื่อถือได้
+ความสามารถในเวอร์ชันปัจจุบัน
+ส่วน
+ความสามารถ
+Dashboard
+ภาพรวม Blockchain และสถานะ Node
+Block Explorer
+ค้นหาบล็อกด้วยความสูงหรือ Block Hash
+Transaction Explorer
+ตรวจสอบธุรกรรมด้วย TXID
+Mempool
+ดูธุรกรรมที่รอการยืนยัน
+Mining
+ดู Difficulty และ Hashrate
+Network
+ตรวจสอบสถานะเครือข่าย
+REST API
+ให้บริการข้อมูลผ่าน HTTP GET
+สถานะการรองรับ: Address history ยังไม่รองรับจนกว่าจะติดตั้ง Address Indexer เพิ่มเติม ส่วน /compare ในเวอร์ชันปัจจุบันยังแสดงข้อมูลจาก Local Node เท่านั้น
+สถาปัตยกรรม
+┌──────────────────────────────┐
+│       Web Dashboard          │
+└──────────────┬───────────────┘
+               │ HTTP
+┌──────────────▼───────────────┐
+│       ETPC REST API          │
+│ Dashboard / Blocks / TX      │
+│ Mempool / Mining / Network   │
+└──────────────┬───────────────┘
+               │ Bitcoin Core RPC
+┌──────────────▼───────────────┐
+│       Bitcoin Core Node      │
+│       Local RPC endpoint     │
+└──────────────────────────────┘
+สิ่งที่ต้องมี
+Node.js 20 หรือใหม่กว่า
+Bitcoin Core Node ที่ซิงก์ข้อมูลตามเครือข่ายที่ต้องการ
+เปิดใช้งาน Bitcoin Core RPC บนเครื่องที่รัน Explorer
+เริ่มต้นใช้งาน
+1. ตั้งค่า Bitcoin Core
+ตัวอย่างสำหรับการเชื่อมต่อจากเครื่องเดียวกัน ให้เพิ่มค่าต่อไปนี้ใน bitcoin.conf:
+server=1
+rpcbind=127.0.0.1
+rpcallowip=127.0.0.1
+กำหนด RPC username/password ด้วยวิธีที่ปลอดภัยตามการตั้งค่า Bitcoin Core ของคุณ และรีสตาร์ต Bitcoin Core หลังแก้ไขไฟล์ config
+2. ตั้งค่าโปรเจกต์
+git clone <YOUR_REPOSITORY_URL>
+cd etpc-bitcoin-explorer
+cp .env.example .env
+แก้ไข .env:
+PORT=3000
+RPC_URL=http://127.0.0.1:8332
+RPC_USER=your_username
+RPC_PASSWORD=your_password
+แทนค่าตัวอย่างด้วยค่าจริงของเครื่องคุณ ห้าม commit ไฟล์ .env หรือเผยแพร่ RPC credentials
+3. ทดสอบและเริ่มระบบ
+npm test
+npm start
+เปิด Dashboard ที่:
+http://127.0.0.1:3000
+คำสั่งข้างต้นอ้างอิง scripts ที่โปรเจกต์จัดเตรียมไว้ หาก checkout ของคุณไม่มี test หรือ start script ให้ตรวจสอบ package.json ก่อนใช้งาน
+API Reference
+Base URL
+http://127.0.0.1:3000/api
+Endpoint ในเวอร์ชันนี้ใช้ HTTP GET
+Method
+Endpoint
+รายละเอียด
+GET
+/health
+ตรวจสอบการเชื่อมต่อ Node
+GET
+/dashboard
+ภาพรวม Blockchain
+GET
+/blocks/:heightOrHash
+ค้นหาบล็อกด้วย Height หรือ Hash
+GET
+/tx/:txid
+ตรวจสอบธุรกรรมด้วย TXID
+GET
+/mempool
+รายการธุรกรรมใน Mempool
+GET
+/mining
+Difficulty และ Hashrate
+GET
+/network
+สถานะเครือข่าย
+GET
+/compare
+ข้อมูลจาก Local Node ในเวอร์ชันปัจจุบัน
+GET
+/address/:address
+ยังไม่รองรับ; ตอบ 501 จนกว่าจะเพิ่ม Address Indexer
+ตัวอย่างเรียก API
+curl http://127.0.0.1:3000/api/health
+curl http://127.0.0.1:3000/api/dashboard
+curl http://127.0.0.1:3000/api/mempool
+/health จะตอบ HTTP 503 เมื่อเชื่อมต่อ Bitcoin Core Node ไม่สำเร็จ
+ความปลอดภัย
+ผูก Bitcoin Core RPC กับ 127.0.0.1 เมื่อใช้งานบนเครื่องเดียวกัน
+เก็บ RPC credentials ไว้ใน environment variables และอย่า commit .env
+อย่าเปิด Bitcoin Core RPC port สู่ Internet
+เพิ่ม .env ใน .gitignore
+ก่อนเปิด REST API ให้ผู้ใช้งานภายนอก ควรเพิ่ม Authentication, HTTPS/TLS, Rate Limiting และการควบคุมสิทธิ์
+ใช้ secrets ของ GitHub Actions สำหรับค่าลับใน CI ห้ามใส่ credentials ลงใน workflow หรือ source code
+ข้อจำกัด
+ต้องเชื่อมต่อ Bitcoin Core Node จริง ไม่ได้ใช้ข้อมูล Blockchain จำลอง
+การค้นหา TXID เก่าบางรายการอาจต้องเปิด txindex=1 และรอให้ index สร้างเสร็จ
+การค้นหาประวัติ Address ต้องเพิ่ม Indexer แยกต่างหาก
+/compare ยังไม่ได้เปรียบเทียบกับ External API
+การเชื่อมต่อ RPC และการซิงก์ Node ขึ้นอยู่กับสถานะ Bitcoin Core
+แนวทางพัฒนาต่อ
+รายการต่อไปนี้เป็นแนวทางที่ยังต้องพัฒนา ไม่ใช่ความสามารถที่ยืนยันว่ามีอยู่แล้ว:
+[ ]
+เพิ่ม Address Indexer และ Address History API
+[ ]
+เพิ่ม External API adapter พร้อมแสดงแหล่งที่มาของข้อมูล
+[ ]
+เพิ่มการเปรียบเทียบ Block Hash และ Chain Tip ระหว่างแหล่งข้อมูล
+[ ]
+เพิ่ม WebSocket หรือ Server-Sent Events สำหรับข้อมูลสด
+[ ]
+เพิ่ม Authentication และ Rate Limiting
+[ ]
+เพิ่ม automated tests และ CI workflow บน GitHub Actions
+การมีส่วนร่วม
+Fork repository
+สร้าง branch สำหรับการเปลี่ยนแปลง (git checkout -b feature/your-change)
+เพิ่ม tests ที่เกี่ยวข้อง
+Commit การเปลี่ยนแปลง
+เปิด Pull Request พร้อมอธิบายเหตุผลและวิธีทดสอบ
+เอกสารอ้างอิง
+Bitcoin Core RPC Documentation
+Bitcoin Core
+Node.js
+Disclaimer
+ETPC Bitcoin Explorer เป็นโปรเจกต์อิสระ ไม่ได้มีความเกี่ยวข้องอย่างเป็นทางการกับ Bitcoin Core หรือ Bitcoin.org ชื่อและเครื่องหมายการค้าของบุคคลที่สามเป็นทรัพย์สินของเจ้าของที่เกี่ยวข้อง
+English
+ETPC Bitcoin Explorer is a self-hosted web application that reads blockchain and node information from a Bitcoin Core node through RPC and exposes it through a REST API.
+Current scope
+Blockchain dashboard and node health
+Block lookup by height or hash
+Transaction lookup by TXID
+Mempool, mining and network information
+Local REST API
+Address history requires an additional indexer. The current /compare endpoint reports Local Node data only; external-source comparison is not implemented in this version.
+See the Thai sections above for setup, API endpoints, security guidance, limitations and contribution instructions.
+
+ETPC Bitcoin Explorer
+Local Node · Bitcoin Core RPC · REST API
