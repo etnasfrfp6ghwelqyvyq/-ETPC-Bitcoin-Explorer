@@ -1,0 +1,18 @@
+Docker Compose
+The Compose stack runs ETPC Explorer only. Bitcoin Core must already be running and reachable via RPC.
+cp .env.docker.example .env
+# Edit .env with your local Bitcoin Core RPC credentials
+# Ensure Bitcoin Core RPC listens on an interface reachable from Docker,
+# with firewall rules restricting access to the Docker host/container only.
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+docker compose logs -f explorer
+Open ETPC Explorer and check RPC health.
+docker compose down
+Important: host.docker.internal is mapped to the Docker host gateway. On Linux, Bitcoin Core listening only on 127.0.0.1 of the host is not reachable through that gateway. Configure a secure host interface and strict rpcallowip/firewall restrictions for the Docker network, or use a dedicated private network. Never expose RPC port 8332 publicly. Docker healthcheck tests the HTTP app only; /api/health tests the Bitcoin RPC connection. Do not commit .env.
+
+server.js
+),
+ import {createServer} from './app.js';import {config} from './config.js';
+createServer().listen(config.port,process.env.HOST||'127.0.0.1');
