@@ -125,4 +125,4 @@ Bitcoin Developer Guide: Mining
 Visual in this file was generated with Microsoft Copilot.
 
 ETPC Bitcoin Explorer · v1.0.0
-Local Node · Blockchain Verification · REST API
+Local Node · Blockchain Verification · REST API*
