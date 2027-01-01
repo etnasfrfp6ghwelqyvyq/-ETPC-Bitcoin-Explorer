@@ -1,0 +1,278 @@
+#ETPC Bitcoin Mining Platform
+Full Stack Development – Bitcoin Mainnet
+https://chatgpt.com/library/share/libfile_fde3_f-e0fc86b8125c819191fe6699af932659_f53eb91c6954819191c68ff5fd5a6c85?account_id=personal
+Project preparation with initial structure and code provided
+
+),
+  README.ETPC
+  ETPC Bitcoin Mining Platform
+Full-stack starter for monitoring Bitcoin Mainnet and managing an authorized ASIC fleet.
+Included
+Responsive dark web dashboard (HTML/CSS/JavaScript)
+Python FastAPI service: dashboard, miners, history, wallet-address validation, explorer proxy, health
+Node.js service: WebSocket event stream and optional adapter gateway
+SQLite by default; PostgreSQL URL supported through SQLAlchemy
+Simulated miners by default; opt-in read-only ASIC polling adapter
+Tests for API, address validation and Node.js health/WebSocket
+Docker Compose
+Safety and operating boundaries
+Mainnet is the selected network. The explorer endpoints read public chain data.
+Mining is performed by ASIC hardware and a mining pool, not by a browser.
+The default is simulation mode. Real ASIC integration is read-only in this starter.
+No private keys, seed phrases, payout credentials or pool passwords are stored.
+Do not expose miner management ports or this dashboard directly to the public internet.
+Do not enable remote start/stop until you add vendor-specific authentication, network isolation, authorization checks, audit logging and hardware safety review.
+Never place API keys in frontend files or commit .env.
+Quick start (Docker)
+cp .env.example .env
+docker compose up --build
+Open http://localhost:8080. API docs: http://localhost:8000/docs. Node gateway health: http://localhost:3001/health.
+Local development
+Python 3.11+
+cd backend-python
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+In another terminal:
+cd backend-node
+npm install
+npm start
+Serve frontend/ with any static HTTP server (for example python -m http.server 8080). Set API_BASE=http://localhost:8000 in frontend/config.js if needed.
+Environment
+See .env.example. MINER_MODE=simulation is the safe default. MINER_MODE=asic_readonly enables polling only for explicitly configured host addresses. Only use addresses on a private, trusted management network.
+API overview
+Method
+Route
+Purpose
+GET
+/api/v1/dashboard
+Aggregate dashboard
+GET
+/api/v1/miners
+List miners
+GET
+/api/v1/miners/{id}
+Miner detail
+GET
+/api/v1/hashrate
+Hashrate time series
+GET
+/api/v1/pools
+Pool configuration status (no secrets)
+GET
+/api/v1/wallet/{address}
+Public address balance via mempool.space
+GET
+/api/v1/blocks/latest
+Recent Mainnet blocks
+GET
+/api/v1/transactions/{txid}
+Public transaction details
+GET
+/api/v1/history
+Mining history
+GET
+/api/v1/system/health
+API/database health
+WS
+ws://localhost:3001/ws/mining
+Live dashboard updates
+Architecture
+Browser → Python FastAPI → SQLite/PostgreSQL Browser ← Node.js WebSocket gateway ← Python API polling Python API → public mempool.space Mainnet API Python API → configured ASIC HTTP status endpoints (read-only, optional)
+Tests
+cd backend-python
+pip install -r requirements.txt
+pytest -q
+cd backend-node
+npm install
+npm test
+Production checklist
+Replace demo authentication with a proper identity provider and MFA.
+Put services behind HTTPS reverse proxy and firewall.
+Use PostgreSQL, backups, migrations and monitoring.
+Restrict CORS to the actual frontend origin.
+Add vendor-specific ASIC adapters after reviewing the vendor API and access controls.
+Validate all external responses and set timeouts/rate limits.
+Complete security review before any control-plane feature is added.)).
+
+     ),
+       config.js
+   // Change this only to your trusted backend origin. Never put secrets here.
+window.ETPC_CONFIG = { API_BASE: "http://localhost:8000", WS_URL: "ws://localhost:3001/ws/mining" };
+
+             ),
+               index.html
+               <!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ETPC Bitcoin Mining Platform</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="coin">₿</span><div><b>ETPC</b><small>MINING PLATFORM</small></div></div>
+    <nav>
+      <a class="active" href="#overview">Overview</a><a href="#miners">ASIC Workers</a>
+      <a href="#explorer">Block Explorer</a><a href="#history">Mining History</a>
+      <a href="#system">System Health</a>
+    </nav>
+    <div class="side-note">BITCOIN MAINNET<br><span>Monitoring mode</span></div>
+  </aside>
+  <main>
+    <header><div><p class="eyebrow">ETPC / OPERATIONS</p><h1>Mining Dashboard</h1><p class="muted">Bitcoin Mainnet · Fleet monitoring</p></div><div class="status-pill"><i></i><span id="liveStatus">Connecting</span></div></header>
+    <section id="overview" class="metrics">
+      <article class="metric"><label>Total Hashrate</label><strong id="hashrate">—</strong><small>TH/s</small></article>
+      <article class="metric"><label>Online Workers</label><strong id="online">—</strong><small id="totalWorkers">workers</small></article>
+      <article class="metric"><label>Accepted Shares</label><strong id="accepted">—</strong><small>reported by miners</small></article>
+      <article class="metric"><label>Avg. Temperature</label><strong id="temperature">—</strong><small>°C · online workers</small></article>
+    </section>
+    <section id="miners" class="panel">
+      <div class="section-head"><div><p class="eyebrow">FLEET MANAGEMENT</p><h2>ASIC Workers</h2></div><button id="refresh">Refresh</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Worker</th><th>Model</th><th>Status</th><th>Hashrate</th><th>Temp.</th><th>Shares A/R</th><th>Source</th></tr></thead><tbody id="minersBody"><tr><td colspan="7">Loading miner data…</td></tr></tbody></table></div>
+      <p class="hint">Starter build: demo workers are simulated. Real ASIC mode is read-only and requires a reviewed vendor adapter.</p>
+    </section>
+    <section id="explorer" class="panel">
+      <div class="section-head"><div><p class="eyebrow">PUBLIC BLOCKCHAIN DATA</p><h2>Latest Mainnet Blocks</h2></div><button id="blocksRefresh">Refresh blocks</button></div>
+      <div id="blocks" class="blocks"><p class="muted">Loading public block data…</p></div>
+    </section>
+    <section id="history" class="panel">
+      <div class="section-head"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Mining History</h2></div></div>
+      <div id="historyList" class="history-list">No events recorded yet.</div>
+    </section>
+    <section id="system" class="panel system-panel">
+      <div><p class="eyebrow">PLATFORM STATUS</p><h2>System Health</h2></div>
+      <div id="health" class="health">Checking services…</div>
+      <p class="hint">No private keys or pool passwords are stored by this application.</p>
+    </section>
+    <footer>ETPC Bitcoin Mining Platform · Mainnet read-only monitoring starter · <span id="updated">Waiting for update</span></footer>
+  </main>
+  <script src="config.js"></script><script src="app.js"></script>
+</body></html>
+
+),
+  app.js
+const API = window.ETPC_CONFIG?.API_BASE || "http://localhost:8000";
+const WS = window.ETPC_CONFIG?.WS_URL || "ws://localhost:3001/ws/mining";
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString(undefined,{maximumFractionDigits:2});
+async function get(path){const r=await fetch(`${API}${path}`);if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json();}
+function renderDashboard(d){
+  $("hashrate").textContent=fmt(d.hashrate_ths);$("online").textContent=`${d.miners_online}/${d.miners_total}`;
+  $("totalWorkers").textContent="online / total";$("accepted").textContent=fmt(d.accepted_shares);
+  $("temperature").textContent=fmt(d.average_temperature_c);$("updated").textContent=`Updated ${new Date(d.updated_at).toLocaleTimeString()}`;
+}
+function renderMiners(items){
+  $("minersBody").innerHTML=items.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.model)}</td><td><span class="tag ${m.status==="online"?"":"offline"}">${escapeHtml(m.status)}</span></td><td>${fmt(m.hashrate_ths)} TH/s</td><td>${fmt(m.temperature_c)} °C</td><td>${fmt(m.accepted_shares)} / ${fmt(m.rejected_shares)}</td><td>${escapeHtml(m.source)}</td></tr>`).join("");
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function refresh(){
+  try{const [d,m]=await Promise.all([get("/api/v1/dashboard"),get("/api/v1/miners")]);renderDashboard(d);renderMiners(m);}
+  catch(e){$("liveStatus").textContent="API offline";$("health").textContent=`API unavailable: ${e.message}`;}
+}
+async function loadBlocks(){
+  try{const r=await get("/api/v1/blocks/latest");$("blocks").innerHTML=r.blocks.slice(0,6).map(b=>`<div class="block"><b>Height ${fmt(b.height)}</b><small>${escapeHtml(b.id)}</small><small>${fmt(b.tx_count)} transactions</small></div>`).join("");}
+  catch(e){$("blocks").textContent="Public explorer temporarily unavailable.";}
+}
+async function loadHistory(){
+  try{const rows=await get("/api/v1/history");$("historyList").textContent=rows.length?rows.map(x=>`${new Date(x.created_at).toLocaleString()} · ${x.miner_id} · ${x.event}`).join(" | "):"No events recorded yet.";}
+  catch{$("historyList").textContent="History unavailable.";}
+}
+async function loadHealth(){
+  try{const h=await get("/api/v1/system/health");$("health").textContent=`API: ${h.status} · Database: ${h.database} · Network: ${h.network} · Miner mode: ${h.miner_mode}`;}
+  catch{$("health").textContent="Health check unavailable.";}
+}
+function connectSocket(){
+  try{
+    const socket=new WebSocket(WS);
+    socket.onopen=()=>{$("liveStatus").textContent="Live connected";};
+    socket.onmessage=(event)=>{const msg=JSON.parse(event.data);if(msg.type==="dashboard")renderDashboard(msg.data);};
+    socket.onclose=()=>{$("liveStatus").textContent="Polling fallback";};
+    socket.onerror=()=>socket.close();
+  }catch{$("liveStatus").textContent="Polling fallback";}
+}
+$("refresh").addEventListener("click",refresh);$("blocksRefresh").addEventListener("click",loadBlocks);
+refresh();loadBlocks();loadHistory();loadHealth();connectSocket();
+setInterval(refresh,15000);setInterval(loadHealth,30000);
+
+     ),
+       styles.css
+:root{color-scheme:dark;--bg:#0c0f12;--panel:#151a20;--line:#29313a;--text:#edf2f7;--muted:#8793a1;--orange:#f7931a;--green:#48c78e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex}
+.sidebar{width:235px;min-height:100vh;background:#10151a;border-right:1px solid var(--line);padding:28px 18px;position:fixed;inset:0 auto 0 0}
+.brand{display:flex;align-items:center;gap:12px;margin:4px 8px 48px}.coin{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#3a2918;color:var(--orange);font-size:27px;font-weight:800}.brand b{display:block;letter-spacing:2px;font-size:18px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px}
+nav{display:grid;gap:8px}nav a{padding:12px 14px;color:#aeb8c2;text-decoration:none;border-radius:9px}nav a.active,nav a:hover{background:#242b32;color:white;border-left:3px solid var(--orange)}.side-note{position:absolute;bottom:26px;left:30px;color:#d5dce3;font-size:11px;letter-spacing:1px}.side-note span{color:var(--muted);letter-spacing:0}
+main{margin-left:235px;width:calc(100% - 235px);max-width:1500px;padding:36px clamp(20px,4vw,58px) 24px}
+header,.section-head{display:flex;justify-content:space-between;align-items:center;gap:18px}h1{font-size:clamp(27px,3vw,38px);margin:2px 0}h2{font-size:21px;margin:0}.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--orange);font-weight:800;margin:0 0 5px}.muted,.hint{color:var(--muted)}.muted{margin:4px 0}.status-pill{border:1px solid var(--line);border-radius:30px;padding:8px 13px;color:#b6c1cb;font-size:12px;white-space:nowrap}.status-pill i{display:inline-block;width:7px;height:7px;background:#d9a441;border-radius:50%;margin-right:7px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:30px 0}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.metric{padding:20px}.metric label{display:block;color:var(--muted);font-size:12px}.metric strong{display:inline-block;font-size:29px;margin:8px 6px 0 0;letter-spacing:-1px}.metric small{color:var(--muted);font-size:11px}
+.panel{padding:22px;margin:16px 0}.section-head{margin-bottom:18px}button{border:1px solid #4b5662;background:#202830;color:#f1f4f7;padding:9px 14px;border-radius:8px;cursor:pointer}button:hover{border-color:var(--orange)}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600}td:first-child{font-weight:650}.tag{font-size:10px;padding:4px 8px;border-radius:20px;background:#26332e;color:#72d6a5}.tag.offline{background:#34292a;color:#e79a9a}.hint{font-size:11px;margin:15px 0 0}
+.blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.block{padding:14px;border:1px solid var(--line);border-radius:10px;min-width:0}.block b{display:block;color:var(--orange);font-size:14px}.block small{color:var(--muted);display:block;overflow-wrap:anywhere;margin-top:6px}
+.history-list{color:var(--muted);font-size:13px}.health{padding:12px;background:#10171b;border:1px solid var(--line);border-radius:9px;color:#86d9ad}.system-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}footer{padding:20px 4px;color:#687480;font-size:11px}
+@media(max-width:900px){.sidebar{width:70px;padding:22px 10px}.brand{margin:0 4px 40px}.brand div,nav a:not(.active),.side-note{display:none}.coin{width:45px}nav a.active{font-size:0;text-align:center}nav a.active:after{content:"◈";font-size:20px}main{margin-left:70px;width:calc(100% - 70px);padding:24px 16px}.metrics{grid-template-columns:repeat(2,1fr)}.blocks{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){header{align-items:flex-start}.status-pill{font-size:10px}.metrics{gap:8px}.metric{padding:14px}.metric strong{font-size:23px}.panel{padding:15px}.blocks{grid-template-columns:1fr}}
+
+   ),
+     ETPC Bitcoin Mining Platform Mainnet Integration & Live ASIC Monitoring
+     Added Bitcoin Mainnet connectivity and Live Read-only ASIC monitoring system
+Added functions
+System Details
+Bitcoin Core RPC connects to the Bitcoin Mainnet
+Blockchain Status Check Block Height
+Node Monitoring: Check the number of peers
+ASIC Live Monitor for Actual Mining Machine Inspection
+CGMiner API reads ASIC data
+Hashrate Monitor to check TH/s
+Temperature Monitor
+Share Monitor to check Accepted / Rejected
+WebSocket sends dashboard data
+Simulation of mining machines),
+
+),
+New API
+Method Endpoint
+GET /api/v1/bitcoin/node
+GET /api/v1/asic/live
+GET /api/v1/dashboard
+GET /api/v1/miners
+GET /api/v1/Hashrate),
+
+  Connection fee .env example
+MINER_MODE=asic_readonly
+
+BITCOIN_RPC_URL=http://127.0.0.1:8332/
+BITCOIN_RPC_USER=YOUR_RPC_USER
+BITCOIN_RPC_PASSWORD=YOUR_RPC_PASSWORD
+
+ASIC_HOSTS=192.168.10.21:4028,192.168.10.22:4028
+
+ASIC_POLL_TIMEOUT=2
+     
+),
+  import express from "express";
+import http from "node:http";
+import { WebSocketServer } from "ws";WebSocket:/ws/v1/mining
+Used to send status and hash rate data to the dashboard in real-time
+
+const app = express(Bash cp .env.example .env​ docker compose up --build);Frontend: http://localhost:8080)
+const server = http.createServer(app);Web Application System type: Full Stack Development Connection type: API + WebSocket + Stratum Processor: SHA-256 Proof of Work​ Base currency: BTC​ Project developer: ETPC)
+const wss = new WebSocketServer({ server, path: "/ws/mining" });Python API: http://localhost:8000)
+const PORT = Number(process.env.PORT || 3001);
+const API_BASE = process.env.API_BASE || "http://127.0.0.1:8000";
+
+),
+   ETPC Bitcoin Mining Platform – Project Creator
+You have received the Bitcoin Address link you want to use as the project creator's address.
+Project Creator Address
+Bitcoin Mainnet
+3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk
+Explorer: Check Bitcoin Address on mempool.space
+Project Creator Information
+List of Information
+Project ETPC Bitcoin Mining Platform
+Creator Label ETPC Project Creator
+Network Bitcoin Mainnet
+Creator Address above
+Explorer mempool.space
+Note: Bitcoin Address cannot verify the identity of an individual or owner by itself, so the name ETPC Project Creator should be used as the address label until ownership is confirmed.
