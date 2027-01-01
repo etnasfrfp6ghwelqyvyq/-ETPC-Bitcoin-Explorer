@@ -1,0 +1,321 @@
+"⛏️ Proposed Program Formats
+ETPC Bitcoin Mining Platform
+https://chatgpt.com/s/i_6b37ff07f9a08191896f7e1bd8d3f455
+System Name: ETPC Bitcoin Mining Platform
+Project name: ETPC Bitcoin Mining Management & Monitoring System
+Target Network: Bitcoin Mainnet
+Format: Web Application
+System type: Full Stack Development
+Connection type: API + WebSocket + Stratum
+Processor: SHA-256 Proof of Work
+Base currency: BTC
+Project developer: ETPC)),
+
+ ),
+   Main functions of the system
+The ETPC Bitcoin Mining Platform system consists of 12 main modules.
+System Capabilities
+Mining Dashboard displays an overview of Bitcoin mining
+Start / Stop: Turn the mining machine on and off.
+SHA-256 Proof of Work Process Review
+Hashrate Monitor to check mining speed
+Bitcoin Wallet sets the address to receive BTC
+Mining Pool connects to a mining pool
+Block Explorer checks blocks and transactions
+Mining History - Work history record
+ETPC API connects external systems
+ASIC Management ASIC Mining Machines
+Revenue MonitorMain functions of the System)),
+
+  ),
+    Mining Dashboard
+    https://chatgpt.com/s/i_6b37ffa7f3548191aacf25cee69063dd
+Display.Mining machine status: Online / Offline
+Current Hashrate
+Average Hashrate
+Accepted Shares
+Rejected Shares
+Pool Connection
+Worker Status
+Excavator temperature
+Opening hours
+Real-time mining history)),
+
+  ),
+    Start / Stop Mining
+Operational control capability
+Order Details
+Start the mining machine
+Stop the operation of the mining machine
+Restart the mining machine
+Status Check Status
+Reconnect to a new pool
+the system sends commands via the backend only to authorized ASICs)),
+
+   ),
+     SHA-256 Processing
+https://chatgpt.com/s/i_6b38007704d48191839e0f0f63f090f2
+Details: 
+Check SHA-256
+Check Mining Job
+Check the Block Header
+Check Nonce
+Check the Difficulty Target
+Check Share Submission
+Check the Proof of Work)),
+
+),
+  Hashrate Monitor
+Unit Details
+H/s Hash per second
+KH/s thousand hash
+MH/s million Hash
+GH/s billion Hash
+TH/s Trillion Hash
+PH/s trillion Hash
+EH/s Network Level Units
+The system can display real-time and historical hashrate graphs.))
+
+),
+  Bitcoin Wallet
+https://chatgpt.com/s/i_6b38010f5988819188f60a3947a7cba4
+Details: 
+Set the BTC Receiving Address
+Check the Address format
+Verify incoming transactions
+Verify outgoing transactions
+Check Transaction ID
+Check confirmations
+Connect to Bitcoin Explorer
+Security requirements: The system should not store the wallet's Private Key or Seed Phrase on the website.)),
+
+),
+  Mining Pool
+Connection details: 
+Pool URL
+Stratum Protocol
+Worker Name
+Worker Password
+Connection Status
+Accepted Shares
+Rejected Shares
+Pool Difficulty
+Pool Payout)),
+
+),
+  Operating Format
+I propose splitting the system into three main parts.
+Part 1: ETPC Website (Frontend)
+https://chatgpt.com/s/i_6b3801c0a6f08191988a9e7c5203cc67
+Technology: 
+HTML5
+CSS3
+JavaScript
+Responsive Design
+WebSocket Client
+REST API Client
+System window: 
+Home Dashboard
+Mining Control page
+ASIC Workers page
+Hashrate page
+Mining Pool page
+Bitcoin Wallet page
+Block Explorer page
+Transactions page
+Mining History page
+API Management page
+System Settings page
+Security page)),
+
+ ),
+   ETPC Backend
+https://chatgpt.com/s/i_6b38020b7ebc8191b173fdbe620fd04b
+Technology: 
+Python FastAPI
+Node.js
+REST API
+WebSocket
+Redis
+PostgreSQL
+Authentication
+Background Worker
+Backend functions: 
+Receive information from ASIC
+Check the status of the mining machine
+Processing Hashrate Data
+Connected to Mining Pool
+Storing Mining History data
+Send data to the Frontend
+Verify Bitcoin transactions
+Manage API Authentication
+System Logs
+manage user permissions)),
+
+),
+  Bitcoin Mining Infrastructure
+  https://chatgpt.com/s/i_6b3802458ac48191a7976e7f7b122add
+  Components: 
+Equipment / System Functions
+ASIC Miner processes SHA-256
+Bitcoin Node Blockchain Data Verification
+Mining Pool Distribution of Mining Jobs
+Stratum communicates with the Mining Pool
+Wallet accepts Bitcoin
+ETPC Server controls and monitors the system
+Database for storing system data)),
+
+          ),
+            System architecture
+ETPC WEB APPLICATION
+Dashboard · Mining Control · Explorer
+ETPC BACKEND
+FastAPI · Node.js · Authentication
+Database
+PostgreSQL / Redis
+Bitcoin Node
+RPC / Blockchain
+MINING INFRASTRUCTURE
+ASIC Miner · Stratum · Mining Pool)),
+
+    ),
+      ETPC API System
+Set the API Endpoint as follows
+Method Endpoint Function
+GET /api/v1/dashboard system overview
+GET /api/v1/miners miner list
+GET /api/v1/miners/{id} Machine details
+POST /api/v1/miners/{id}/start Start the machine
+POST /api/v1/miners/{id}/stop stop the machine
+GET /api/v1/hashrate Hashrate data
+GET /api/v1/pools Mining Pool data
+GET /api/v1/wallet Wallet information
+GET /api/v1/blocks/latest Latest blocks
+GET /api/v1/transactions transaction history
+GET /api/v1/history mining history
+GET /api/v1/system/health System Checks
+WebSocket: 
+/ws/v1/mining
+used to send status and hashrate data to the dashboard in real-time)),
+
+),
+   Database System
+Define the main table for data storage.
+Database Table Details
+users User information
+miners ASIC machine information
+mining_pools Pool Information
+mining_workers Worker Information
+hashrate_logs Hashrate history
+mining_shares Shares Information
+mining_sessions Duty cycle
+wallet_addresses BTC address
+transactions transaction data
+blocks Block data
+system_logs System Records
+api_keys API Credentials)),
+
+    ),
+      Security system
+JWT Authentication
+Role-Based Access Control
+API Key Authentication
+HTTPS / TLS
+Rate Limiting
+Input Validation
+Audit Logging
+Secret Management
+Restrict ASIC control permissions
+extract the Private Key from the Backend)),
+
+),
+  Data Sources System
+Sources Objectives
+Bitcoin Core RPC Blockchain Information
+Mining Pool API Mining Information
+ASIC API Mining Machine Information
+Stratum Mining Jobs Data
+Mempool.space API Block / Transaction
+Coinranking API BTC Market Information
+The system uses data sources from both Bitcoin Nodes and External APIs, separating data sources and clearly specifying the update times.)),
+
+),
+  Website screen layout
+  https://chatgpt.com/s/i_6b380373462081919d29bf3f3a838187
+  Dashboard​ Mining Overview
+  https://chatgpt.com/s/i_6b3803840a9481919a7283df05d50d71
+  ASIC Monitor​ Manage mining machines
+  https://chatgpt.com/s/i_6b380390e1808191910456c4bc5d3ca8
+  Block Explorer. Check Blockchain
+  https://chatgpt.com/s/i_6b3803a1f9988191ac702b1fa62bc09d
+  Mining Pool Check Pool)),
+  
+),
+  Project Structure
+  ETPC-Bitcoin-Mining-Platform/
+│
+├── frontend/
+│   ├── index.html
+│   ├── dashboard.html
+│   ├── miners.html
+│   ├── explorer.html
+│   ├── wallet.html
+│   ├── css/
+│   ├── js/
+│   └── assets/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── api/
+│   │   ├── services/
+│   │   ├── models/
+│   │   ├── security/
+│   │   └── database/
+│   └── requirements.txt
+│
+├── infrastructure/
+│   ├── bitcoin-node/
+│   ├── mining-pool/
+│   └── asic/
+│
+├── tests/
+│   ├── test_api.py
+│   ├── test_mining.py
+│   └── test_explorer.py
+│
+├── docker-compose.yml
+├── .env.example
+├── README.md
+├── LICENSE
+└── .gitignore
+
+),
+  Project Development Plan
+Distance Details
+Phase 1: Website and Dashboard Design
+Phase 2: Backend and API development
+Phase 3: Connecting Bitcoin Nodes
+Phase 4 connects to ASIC Miner
+Phase 5 connects to the Mining Pool
+Phase 6: Developing Wallet and Explorer
+Phase 7: Security System Development
+Phase 8 Integration Test
+Phase 9: Deploy the actual System)),
+
+),
+  Desired Outcome
+ETPC BITCOIN MINING PLATFORM
+FULL SYSTEM
+Bitcoin mining management system via website
+Website ready to use
+Backend with API
+Connect to the Bitcoin Mainnet
+Supports ASIC Miner
+Connected to Mining Pool
+Dashboard แบบ Real-time
+History recording system
+Automated testing system
+Supporting future system expansion)),
+
+Key requirement: Connecting to the Bitcoin Mainnet does not mean the website will automatically receive BTC. Earning returns must come from actual mining through ASIC machines and pools according to pool conditions.)),
