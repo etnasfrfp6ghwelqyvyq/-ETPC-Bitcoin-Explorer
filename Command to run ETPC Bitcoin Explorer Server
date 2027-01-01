@@ -1,0 +1,52 @@
+#ETPC Bitcoin Explorer built with Node.js 20+ and connected to Bitcoin Core via JSON-RPC
+
+ETPC Explorer
+),
+  npm start
+
+Go to the project folder
+  ),
+    cd etpc-bitcoin-explorer
+
+RPC Connection
+  ),
+    cp .env.example .env
+nano .env
+  ),
+  PORT=3000
+RPC_URL=http://127.0.0.1:8332
+RPC_USER=your_rpc_username
+RPC_PASSWORD=your_rpc_password
+RPC_TIMEOUT_MS=10000
+
+Your Bitcoin Core Node​ / System testing
+    ),
+      npm test
+
+Start the ETPC server
+),
+  npm start
+),
+  node src/server.js
+),
+  ETPC Explorer: http://127.0.0.1:3000
+
+Server
+),
+  curl -i http://127.0.0.1:3000/
+
+Bitcoin Core RPC
+),
+  curl http://127.0.0.1:3000/api/health
+
+Blockchain
+),
+  curl http://127.0.0.1:3000/api/dashboard
+
+Mining
+),
+  curl http://127.0.0.1:3000/api/mining
+
+Network
+),
+  curl http://127.0.0.1:3000/api/network
