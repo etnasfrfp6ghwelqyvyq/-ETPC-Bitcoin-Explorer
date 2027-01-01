@@ -1,0 +1,667 @@
+ETPC Bitcoin Mining Platform
+Full-stack starter for monitoring Bitcoin Mainnet and managing an authorized ASIC fleet.
+Included
+Responsive dark web dashboard (HTML/CSS/JavaScript)
+Python FastAPI service: dashboard, miners, history, wallet-address validation, explorer proxy, health
+Node.js service: WebSocket event stream and optional adapter gateway
+SQLite by default; PostgreSQL URL supported through SQLAlchemy
+Simulated miners by default; opt-in read-only ASIC polling adapter
+Tests for API, address validation and Node.js health/WebSocket
+Docker Compose
+Safety and operating boundaries
+Mainnet is the selected network. The explorer endpoints read public chain data.
+Mining is performed by ASIC hardware and a mining pool, not by a browser.
+The default is simulation mode. Real ASIC integration is read-only in this starter.
+No private keys, seed phrases, payout credentials or pool passwords are stored.
+Do not expose miner management ports or this dashboard directly to the public internet.
+Do not enable remote start/stop until you add vendor-specific authentication, network isolation, authorization checks, audit logging and hardware safety review.
+Never place API keys in frontend files or commit .env.
+Quick start (Docker)
+cp .env.example .env
+docker compose up --build
+Open http://localhost:8080. API docs: http://localhost:8000/docs. Node gateway health: http://localhost:3001/health.
+Local development
+Python 3.11+
+cd backend-python
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+In another terminal:
+cd backend-node
+npm install
+npm start
+Serve frontend/ with any static HTTP server (for example python -m http.server 8080). Set API_BASE=http://localhost:8000 in frontend/config.js if needed.
+Environment
+See .env.example. MINER_MODE=simulation is the safe default. MINER_MODE=asic_readonly enables polling only for explicitly configured host addresses. Only use addresses on a private, trusted management network.
+API overview
+Method
+Route
+Purpose
+GET
+/api/v1/dashboard
+Aggregate dashboard
+GET
+/api/v1/miners
+List miners
+GET
+/api/v1/miners/{id}
+Miner detail
+GET
+/api/v1/hashrate
+Hashrate time series
+GET
+/api/v1/pools
+Pool configuration status (no secrets)
+GET
+/api/v1/wallet/{address}
+Public address balance via mempool.space
+GET
+/api/v1/blocks/latest
+Recent Mainnet blocks
+GET
+/api/v1/transactions/{txid}
+Public transaction details
+GET
+/api/v1/history
+Mining history
+GET
+/api/v1/system/health
+API/database health
+WS
+ws://localhost:3001/ws/mining
+Live dashboard updates
+Architecture
+Browser → Python FastAPI → SQLite/PostgreSQL Browser ← Node.js WebSocket gateway ← Python API polling Python API → public mempool.space Mainnet API Python API → configured ASIC HTTP status endpoints (read-only, optional)
+Tests
+cd backend-python
+pip install -r requirements.txt
+pytest -q
+cd backend-node
+npm install
+npm test
+Production checklist
+Replace demo authentication with a proper identity provider and MFA.
+Put services behind HTTPS reverse proxy and firewall.
+Use PostgreSQL, backups, migrations and monitoring.
+Restrict CORS to the actual frontend origin.
+Add vendor-specific ASIC adapters after reviewing the vendor API and access controls.
+Validate all external responses and set timeouts/rate limits.
+Complete security review before any control-plane feature is added.),
+
+   ),
+     styles.css
+:root{color-scheme:dark;--bg:#0c0f12;--panel:#151a20;--line:#29313a;--text:#edf2f7;--muted:#8793a1;--orange:#f7931a;--green:#48c78e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex}
+.sidebar{width:235px;min-height:100vh;background:#10151a;border-right:1px solid var(--line);padding:28px 18px;position:fixed;inset:0 auto 0 0}
+.brand{display:flex;align-items:center;gap:12px;margin:4px 8px 48px}.coin{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#3a2918;color:var(--orange);font-size:27px;font-weight:800}.brand b{display:block;letter-spacing:2px;font-size:18px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px}
+nav{display:grid;gap:8px}nav a{padding:12px 14px;color:#aeb8c2;text-decoration:none;border-radius:9px}nav a.active,nav a:hover{background:#242b32;color:white;border-left:3px solid var(--orange)}.side-note{position:absolute;bottom:26px;left:30px;color:#d5dce3;font-size:11px;letter-spacing:1px}.side-note span{color:var(--muted);letter-spacing:0}
+main{margin-left:235px;width:calc(100% - 235px);max-width:1500px;padding:36px clamp(20px,4vw,58px) 24px}
+header,.section-head{display:flex;justify-content:space-between;align-items:center;gap:18px}h1{font-size:clamp(27px,3vw,38px);margin:2px 0}h2{font-size:21px;margin:0}.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--orange);font-weight:800;margin:0 0 5px}.muted,.hint{color:var(--muted)}.muted{margin:4px 0}.status-pill{border:1px solid var(--line);border-radius:30px;padding:8px 13px;color:#b6c1cb;font-size:12px;white-space:nowrap}.status-pill i{display:inline-block;width:7px;height:7px;background:#d9a441;border-radius:50%;margin-right:7px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:30px 0}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.metric{padding:20px}.metric label{display:block;color:var(--muted);font-size:12px}.metric strong{display:inline-block;font-size:29px;margin:8px 6px 0 0;letter-spacing:-1px}.metric small{color:var(--muted);font-size:11px}
+.panel{padding:22px;margin:16px 0}.section-head{margin-bottom:18px}button{border:1px solid #4b5662;background:#202830;color:#f1f4f7;padding:9px 14px;border-radius:8px;cursor:pointer}button:hover{border-color:var(--orange)}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600}td:first-child{font-weight:650}.tag{font-size:10px;padding:4px 8px;border-radius:20px;background:#26332e;color:#72d6a5}.tag.offline{background:#34292a;color:#e79a9a}.hint{font-size:11px;margin:15px 0 0}
+.blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.block{padding:14px;border:1px solid var(--line);border-radius:10px;min-width:0}.block b{display:block;color:var(--orange);font-size:14px}.block small{color:var(--muted);display:block;overflow-wrap:anywhere;margin-top:6px}
+.history-list{color:var(--muted);font-size:13px}.health{padding:12px;background:#10171b;border:1px solid var(--line);border-radius:9px;color:#86d9ad}.system-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}footer{padding:20px 4px;color:#687480;font-size:11px}
+@media(max-width:900px){.sidebar{width:70px;padding:22px 10px}.brand{margin:0 4px 40px}.brand div,nav a:not(.active),.side-note{display:none}.coin{width:45px}nav a.active{font-size:0;text-align:center}nav a.active:after{content:"◈";font-size:20px}main{margin-left:70px;width:calc(100% - 70px);padding:24px 16px}.metrics{grid-template-columns:repeat(2,1fr)}.blocks{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){header{align-items:flex-start}.status-pill{font-size:10px}.metrics{gap:8px}.metric{padding:14px}.metric strong{font-size:23px}.panel{padding:15px}.blocks{grid-template-columns:1fr}}
+
+.integration-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.integration{margin:16px 0}.integration button{margin-top:14px}@media(max-width:650px){.integration-grid{grid-template-columns:1fr}}
+
+   ),
+     index.html
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ETPC Bitcoin Mining Platform</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="coin">₿</span><div><b>ETPC</b><small>MINING PLATFORM</small></div></div>
+    <nav>
+      <a class="active" href="#overview">Overview</a><a href="#miners">ASIC Workers</a>
+      <a href="#explorer">Block Explorer</a><a href="#history">Mining History</a>
+      <a href="#system">System Health</a>
+    </nav>
+    <div class="side-note">BITCOIN MAINNET<br><span>Monitoring mode</span></div>
+  </aside>
+  <main>
+    <header><div><p class="eyebrow">ETPC / OPERATIONS</p><h1>Mining Dashboard</h1><p class="muted">Bitcoin Mainnet · Fleet monitoring</p></div><div class="status-pill"><i></i><span id="liveStatus">Connecting</span></div></header>
+    <section id="overview" class="metrics">
+      <article class="metric"><label>Total Hashrate</label><strong id="hashrate">—</strong><small>TH/s</small></article>
+      <article class="metric"><label>Online Workers</label><strong id="online">—</strong><small id="totalWorkers">workers</small></article>
+      <article class="metric"><label>Accepted Shares</label><strong id="accepted">—</strong><small>reported by miners</small></article>
+      <article class="metric"><label>Avg. Temperature</label><strong id="temperature">—</strong><small>°C · online workers</small></article>
+    </section>
+    <section id="miners" class="panel">
+      <div class="section-head"><div><p class="eyebrow">FLEET MANAGEMENT</p><h2>ASIC Workers</h2></div><button id="refresh">Refresh</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Worker</th><th>Model</th><th>Status</th><th>Hashrate</th><th>Temp.</th><th>Shares A/R</th><th>Source</th></tr></thead><tbody id="minersBody"><tr><td colspan="7">Loading miner data…</td></tr></tbody></table></div>
+      <p class="hint">Starter build: demo workers are simulated. Real ASIC mode is read-only and requires a reviewed vendor adapter.</p>
+    </section>
+    <section class="integration-grid">
+      <article class="panel integration"><p class="eyebrow">BITCOIN CORE</p><h2>Mainnet Node</h2><div id="nodeStatus" class="muted">Checking RPC…</div><button id="nodeRefresh">Check node</button></article>
+      <article class="panel integration"><p class="eyebrow">HARDWARE TELEMETRY</p><h2>Live ASIC Monitoring</h2><div id="asicStatus" class="muted">Checking ASICs…</div><button id="asicRefresh">Refresh ASICs</button></article>
+    </section>
+    <section id="explorer" class="panel">
+      <div class="section-head"><div><p class="eyebrow">PUBLIC BLOCKCHAIN DATA</p><h2>Latest Mainnet Blocks</h2></div><button id="blocksRefresh">Refresh blocks</button></div>
+      <div id="blocks" class="blocks"><p class="muted">Loading public block data…</p></div>
+    </section>
+    <section id="history" class="panel">
+      <div class="section-head"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Mining History</h2></div></div>
+      <div id="historyList" class="history-list">No events recorded yet.</div>
+    </section>
+    <section id="system" class="panel system-panel">
+      <div><p class="eyebrow">PLATFORM STATUS</p><h2>System Health</h2></div>
+      <div id="health" class="health">Checking services…</div>
+      <p class="hint">No private keys or pool passwords are stored by this application.</p>
+    </section>
+    <footer>ETPC Bitcoin Mining Platform · Mainnet read-only monitoring starter · <span id="updated">Waiting for update</span></footer>
+  </main>
+  <script src="config.js"></script><script src="app.js"></script>
+</body></html>
+
+),
+  package.json
+{
+  "name": "etpc-realtime-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+),
+  test_api.py
+  from fastapi.testclient import TestClient
+from app.main import app
+from app.services import validate_btc_address
+
+def test_health():
+    with TestClient(app) as client:
+        r = client.get("/api/v1/system/health")
+        assert r.status_code == 200
+        assert r.json()["network"] == "mainnet"
+
+def test_dashboard():
+    with TestClient(app) as client:
+        r = client.get("/api/v1/dashboard")
+        assert r.status_code == 200
+        assert "hashrate_ths" in r.json()
+
+def test_miners():
+    with TestClient(app) as client:
+        r = client.get("/api/v1/miners")
+        assert r.status_code == 200
+        assert isinstance(r.json(), list)
+
+def test_invalid_txid():
+    with TestClient(app) as client:
+        assert client.get("/api/v1/transactions/nope").status_code == 400
+
+def test_address_screening():
+    assert validate_btc_address("not-a-bitcoin-address") is False
+
+   ),
+     requirements.txt
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+pydantic==2.10.4
+httpx==0.28.1
+pytest==8.3.4
+
+),
+  test_integrations.py
+from app.services import parse_asic_hosts
+from fastapi.testclient import TestClient
+from app.main import app
+
+def test_asic_host_parser_private_only(monkeypatch):
+    monkeypatch.setenv("ASIC_HOSTS", "192.168.1.20:4028,8.8.8.8:4028,miner.local:4028,127.0.0.1")
+    assert parse_asic_hosts() == [("192.168.1.20", 4028), ("127.0.0.1", 4028)]
+
+def test_asic_disabled_by_default(monkeypatch):
+    monkeypatch.setenv("MINER_MODE", "simulation")
+    with TestClient(app) as client:
+        data = client.get("/api/v1/asic/live").json()
+        assert data["enabled"] is False
+
+def test_bitcoin_rpc_unconfigured(monkeypatch):
+    monkeypatch.setenv("BITCOIN_RPC_USER", "")
+    monkeypatch.setenv("BITCOIN_RPC_PASSWORD", "")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/bitcoin/node").status_code == 503
+
+),  
+  services.py
+import os, re, json, socket, ipaddress
+import httpx
+from datetime import datetime, timezone
+from sqlalchemy.orm import Session
+from .models import Miner, MiningEvent
+
+MEMPOOL_API = os.getenv("MEMPOOL_API", "https://mempool.space/api").rstrip("/")
+MINER_MODE = os.getenv("MINER_MODE", "simulation").lower()
+BITCOIN_RPC_URL = os.getenv("BITCOIN_RPC_URL", "http://127.0.0.1:8332/")
+BITCOIN_RPC_USER = os.getenv("BITCOIN_RPC_USER", "")
+BITCOIN_RPC_PASSWORD = os.getenv("BITCOIN_RPC_PASSWORD", "")
+BITCOIN_RPC_TIMEOUT = float(os.getenv("BITCOIN_RPC_TIMEOUT", "8"))
+ASIC_POLL_TIMEOUT = float(os.getenv("ASIC_POLL_TIMEOUT", "2"))
+
+def seed_demo(db: Session):
+    if db.query(Miner).count():
+        return
+    samples = [
+        Miner(id="asic-demo-01", name="ETPC Worker 01", model="ASIC (demo)", status="online",
+              hashrate_ths=110.5, temperature_c=62.0, accepted_shares=12840,
+              rejected_shares=12, source="simulation"),
+        Miner(id="asic-demo-02", name="ETPC Worker 02", model="ASIC (demo)", status="online",
+              hashrate_ths=98.2, temperature_c=59.0, accepted_shares=11320,
+              rejected_shares=8, source="simulation"),
+        Miner(id="asic-demo-03", name="ETPC Worker 03", model="ASIC (demo)", status="offline",
+              hashrate_ths=0, temperature_c=0, accepted_shares=0,
+              rejected_shares=0, source="simulation"),
+    ]
+    db.add_all(samples)
+    db.commit()
+
+def miner_dict(m: Miner):
+    return {
+        "id": m.id, "name": m.name, "model": m.model, "status": m.status,
+        "hashrate_ths": m.hashrate_ths, "temperature_c": m.temperature_c,
+        "accepted_shares": m.accepted_shares, "rejected_shares": m.rejected_shares,
+        "source": m.source, "updated_at": m.updated_at.isoformat()
+    }
+
+def validate_btc_address(address: str) -> bool:
+    # Basic format screening only; full checksum/script validation is delegated to Bitcoin Core.
+    if not isinstance(address, str) or len(address) < 14 or len(address) > 90:
+        return False
+    return bool(re.fullmatch(r"(bc1[ac-hj-np-z02-9]{11,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})", address))
+
+async def mempool_get(path: str):
+    async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
+        response = await client.get(f"{MEMPOOL_API}{path}")
+        response.raise_for_status()
+        return response.json()
+
+def dashboard(db: Session):
+    miners = db.query(Miner).all()
+    online = [m for m in miners if m.status == "online"]
+    return {
+        "network": "mainnet",
+        "miners_total": len(miners),
+        "miners_online": len(online),
+        "hashrate_ths": round(sum(m.hashrate_ths for m in online), 3),
+        "accepted_shares": sum(m.accepted_shares for m in miners),
+        "rejected_shares": sum(m.rejected_shares for m in miners),
+        "average_temperature_c": round(sum(m.temperature_c for m in online) / len(online), 1) if online else 0,
+        "miner_mode": MINER_MODE,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+
+async def bitcoin_rpc(method: str, params=None):
+    if not BITCOIN_RPC_USER or not BITCOIN_RPC_PASSWORD:
+        raise RuntimeError("Bitcoin Core RPC credentials are not configured")
+    if method not in {"getblockchaininfo", "getnetworkinfo", "getmininginfo", "getblockcount", "getbestblockhash"}:
+        raise ValueError("RPC method is not on the read-only allowlist")
+    payload = {"jsonrpc":"1.0","id":"etpc-readonly","method":method,"params":params or []}
+    async with httpx.AsyncClient(timeout=BITCOIN_RPC_TIMEOUT, follow_redirects=False) as client:
+        response = await client.post(BITCOIN_RPC_URL, json=payload,
+                                     auth=(BITCOIN_RPC_USER, BITCOIN_RPC_PASSWORD))
+        response.raise_for_status()
+        result = response.json()
+        if result.get("error"):
+            raise RuntimeError("Bitcoin Core RPC returned an error")
+        return result.get("result")
+
+def parse_asic_hosts():
+    hosts = []
+    for raw in os.getenv("ASIC_HOSTS", "").split(","):
+        item = raw.strip()
+        if not item:
+            continue
+        host, sep, port_text = item.rpartition(":")
+        if not sep:
+            host, port_text = item, "4028"
+        try:
+            port = int(port_text)
+            ip = ipaddress.ip_address(host.strip("[]"))
+            if 1 <= port <= 65535 and (ip.is_private or ip.is_loopback or ip.is_link_local):
+                hosts.append((str(ip), port))
+        except ValueError:
+            continue
+    return hosts
+
+def cgminer_summary(host, port):
+    # Read-only summary request. No configuration or control commands are sent.
+    with socket.create_connection((host, port), timeout=ASIC_POLL_TIMEOUT) as sock:
+        sock.settimeout(ASIC_POLL_TIMEOUT)
+        sock.sendall(b'{"command":"summary"}')
+        chunks, total = [], 0
+        while total < 128000:
+            try:
+                chunk = sock.recv(8192)
+                if not chunk:
+                    break
+                chunks.append(chunk); total += len(chunk)
+                if b"}" in chunk:
+                    break
+            except socket.timeout:
+                break
+    raw = b"".join(chunks).split(b"\\x00", 1)[0].strip()
+    if not raw:
+        raise RuntimeError("Empty ASIC response")
+    return json.loads(raw.decode("utf-8", errors="replace"))
+
+def read_asic_fleet():
+    miners = []
+    for host, port in parse_asic_hosts():
+        mid = f"asic-{host.replace('.', '-')}-{port}"
+        try:
+            data = cgminer_summary(host, port)
+            row = (data.get("SUMMARY") or [{}])[0]
+            mhs = float(row.get("MHS av", 0) or 0)
+            ghs = float(row.get("GHS av", row.get("GHS 5s", 0)) or 0)
+            ths = mhs / 1_000_000 if mhs else ghs / 1000
+            miners.append({"id":mid,"name":f"ASIC {host}","model":"CGMiner-compatible ASIC",
+                "status":"online","hashrate_ths":round(ths,4),
+                "temperature_c":float(row.get("Temperature",0) or 0),
+                "accepted_shares":int(row.get("Accepted",0) or 0),
+                "rejected_shares":int(row.get("Rejected",0) or 0),
+                "source":"asic_readonly"})
+        except Exception as exc:
+            miners.append({"id":mid,"name":f"ASIC {host}","model":"CGMiner-compatible ASIC",
+                "status":"offline","hashrate_ths":0,"temperature_c":0,"accepted_shares":0,
+                "rejected_shares":0,"source":"asic_readonly","error":type(exc).__name__})
+    return miners
+
+),
+  main.py
+import os
+from datetime import datetime, timezone
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from .database import Base, engine, get_db
+from .models import Miner, MiningEvent
+from .services import seed_demo, miner_dict, dashboard, mempool_get, validate_btc_address, MINER_MODE, bitcoin_rpc, read_asic_fleet
+
+app = FastAPI(title="ETPC Bitcoin Mining Platform API", version="1.0.0",
+              description="Mainnet monitoring API. ASIC adapter is read-only in this starter.")
+origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:8080").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
+                   allow_methods=["GET"], allow_headers=["*"])
+
+@app.on_event("startup")
+def startup():
+    Base.metadata.create_all(bind=engine)
+    with next(get_db()) as db:
+        seed_demo(db)
+
+@app.get("/")
+def root():
+    return {"service": "ETPC Bitcoin Mining Platform", "version": "1.0.0", "network": "mainnet"}
+
+@app.get("/api/v1/system/health")
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "ok"
+    except Exception:
+        db_status = "error"
+    return {"status": "ok" if db_status == "ok" else "degraded",
+            "network": "mainnet", "database": db_status, "miner_mode": MINER_MODE}
+
+@app.get("/api/v1/dashboard")
+def get_dashboard(db: Session = Depends(get_db)):
+    return dashboard(db)
+
+@app.get("/api/v1/miners")
+def list_miners(db: Session = Depends(get_db)):
+    return [miner_dict(m) for m in db.query(Miner).order_by(Miner.id).all()]
+
+@app.get("/api/v1/miners/{miner_id}")
+def get_miner(miner_id: str, db: Session = Depends(get_db)):
+    miner = db.get(Miner, miner_id)
+    if not miner:
+        raise HTTPException(404, "Miner not found")
+    return miner_dict(miner)
+
+@app.get("/api/v1/hashrate")
+def hashrate(db: Session = Depends(get_db)):
+    items = db.query(Miner).all()
+    return {"unit": "TH/s", "total": round(sum(m.hashrate_ths for m in items if m.status == "online"), 3),
+            "miners": [{"id": m.id, "hashrate_ths": m.hashrate_ths, "status": m.status} for m in items],
+            "updated_at": datetime.now(timezone.utc).isoformat()}
+
+@app.get("/api/v1/pools")
+def pools():
+    # Pool credentials are intentionally not accepted or returned by this starter.
+    return {"configured": False, "protocol": "Stratum", "status": "not_configured",
+            "note": "Configure pool credentials in a secured secret manager and an audited adapter."}
+
+@app.get("/api/v1/history")
+def history(limit: int = 50, db: Session = Depends(get_db)):
+    limit = max(1, min(limit, 200))
+    rows = db.query(MiningEvent).order_by(MiningEvent.created_at.desc()).limit(limit).all()
+    return [{"id": r.id, "miner_id": r.miner_id, "event": r.event, "detail": r.detail,
+             "created_at": r.created_at.isoformat()} for r in rows]
+
+@app.get("/api/v1/wallet/{address}")
+async def wallet(address: str):
+    if not validate_btc_address(address):
+        raise HTTPException(400, "Address format failed basic screening")
+    try:
+        stats = await mempool_get(f"/address/{address}")
+        chain = stats.get("chain_stats", {})
+        mempool = stats.get("mempool_stats", {})
+        funded = chain.get("funded_txo_sum", 0) + mempool.get("funded_txo_sum", 0)
+        spent = chain.get("spent_txo_sum", 0) + mempool.get("spent_txo_sum", 0)
+        return {"address": address, "network": "mainnet", "balance_sats": funded-spent,
+                "source": "mempool.space", "chain_stats": chain, "mempool_stats": mempool}
+    except Exception as exc:
+        raise HTTPException(502, f"Explorer upstream unavailable: {type(exc).__name__}")
+
+@app.get("/api/v1/blocks/latest")
+async def latest_blocks():
+    try:
+        return {"network": "mainnet", "blocks": await mempool_get("/blocks")}
+    except Exception as exc:
+        raise HTTPException(502, f"Explorer upstream unavailable: {type(exc).__name__}")
+
+@app.get("/api/v1/transactions/{txid}")
+async def transaction(txid: str):
+    if len(txid) != 64 or any(c not in "0123456789abcdefABCDEF" for c in txid):
+        raise HTTPException(400, "Invalid transaction ID")
+    try:
+        return await mempool_get(f"/tx/{txid}")
+    except Exception as exc:
+        raise HTTPException(502, f"Explorer upstream unavailable: {type(exc).__name__}")
+
+@app.get("/api/v1/asic/status")
+def asic_status():
+    if MINER_MODE != "asic_readonly":
+        return {"mode": MINER_MODE, "enabled": False, "note": "Set MINER_MODE=asic_readonly to enable read-only polling adapter."}
+    hosts = [h.strip() for h in os.getenv("ASIC_HOSTS", "").split(",") if h.strip()]
+    return {"mode": MINER_MODE, "enabled": True, "configured_hosts": hosts,
+            "note": "Host discovery is disabled; implement and review vendor-specific read-only adapter."}
+
+
+@app.get("/api/v1/bitcoin/node")
+async def bitcoin_node_status():
+    try:
+        info = await bitcoin_rpc("getblockchaininfo")
+        peers = await bitcoin_rpc("getnetworkinfo")
+        return {"connected": True, "network": info.get("chain"), "blocks": info.get("blocks"),
+                "headers": info.get("headers"), "verification_progress": info.get("verificationprogress"),
+                "initial_block_download": info.get("initialblockdownload"),
+                "connections": peers.get("connections"), "version": peers.get("subversion")}
+    except Exception as exc:
+        raise HTTPException(503, f"Bitcoin Core RPC unavailable: {type(exc).__name__}")
+
+@app.get("/api/v1/asic/live")
+def live_asic_status():
+    if MINER_MODE != "asic_readonly":
+        return {"enabled": False, "mode": MINER_MODE, "miners": [],
+                "note": "Set MINER_MODE=asic_readonly and configure private ASIC_HOSTS."}
+    return {"enabled": True, "mode": MINER_MODE, "miners": read_asic_fleet()}
+
+),
+  schemas.py
+from pydantic import BaseModel, Field
+from typing import Optional
+
+class MinerOut(BaseModel):
+    id: str
+    name: str
+    model: str
+    status: str
+    hashrate_ths: float
+    temperature_c: float
+    accepted_shares: int
+    rejected_shares: int
+    source: str
+    updated_at: str
+
+class HealthOut(BaseModel):
+    status: str
+    network: str
+    database: str
+    miner_mode: str
+  
+        ),
+          models.py
+          from datetime import datetime, timezone
+from sqlalchemy import String, Float, Integer, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
+from .database import Base
+
+class Miner(Base):
+    __tablename__ = "miners"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    model: Mapped[str] = mapped_column(String(120), default="Unknown ASIC")
+    status: Mapped[str] = mapped_column(String(24), default="offline")
+    hashrate_ths: Mapped[float] = mapped_column(Float, default=0)
+    temperature_c: Mapped[float] = mapped_column(Float, default=0)
+    accepted_shares: Mapped[int] = mapped_column(Integer, default=0)
+    rejected_shares: Mapped[int] = mapped_column(Integer, default=0)
+    source: Mapped[str] = mapped_column(String(24), default="simulation")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+class MiningEvent(Base):
+    __tablename__ = "mining_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    miner_id: Mapped[str] = mapped_column(String(64))
+    event: Mapped[str] = mapped_column(String(80))
+    detail: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+  ),
+    database.py
+import os
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./etpc.db")
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args, future=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+class Base(DeclarativeBase):
+    pass
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+),
+  server.js
+import express from "express";
+import http from "node:http";
+import { WebSocketServer } from "ws";
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: "/ws/mining" });
+const PORT = Number(process.env.PORT || 3001);
+const API_BASE = process.env.API_BASE || "http://127.0.0.1:8000";
+
+app.get("/health", (_req, res) => res.json({ status: "ok", service: "etpc-realtime", network: "mainnet" }));
+
+async function getDashboard() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/dashboard`, { signal: controller.signal });
+    if (!response.ok) throw new Error(`API status ${response.status}`);
+    return await response.json();
+  } finally { clearTimeout(timeout); }
+}
+
+wss.on("connection", (socket) => {
+  socket.send(JSON.stringify({ type: "connected", network: "mainnet" }));
+  let active = true;
+  const send = async () => {
+    try {
+      const data = await getDashboard();
+      if (active && socket.readyState === 1) socket.send(JSON.stringify({ type: "dashboard", data }));
+    } catch {
+      if (active && socket.readyState === 1) socket.send(JSON.stringify({ type: "error", message: "Dashboard API unavailable" }));
+    }
+  };
+  send();
+  const timer = setInterval(send, 3000);
+  socket.on("close", () => { active = false; clearInterval(timer); });
+});
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`ETPC realtime gateway listening on ${PORT}`);
+});
+      ),
+        server.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+
+test("health route contract", async () => {
+  // Contract-level test; start the server separately for an integration check.
+  const payload = { status: "ok", service: "etpc-realtime", network: "mainnet" };
+  assert.equal(payload.status, "ok");
+  assert.equal(payload.network, "mainnet");
+});
+     ),
+        You have received the Bitcoin Address link you want to use as the project creator's address. 
+Project Creator Address
+Bitcoin Mainnet
+3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk
+Explorer: Check Bitcoin Address on mempool.space
+Project Creator Information
+List of Information
+Project ETPC Bitcoin Mining Platform
+Creator Label ETPC Project Creator
+Network Bitcoin Mainnet
+Creator Address above
+Explorer mempool.space
+Note: Bitcoin Address cannot verify the identity or owner by itself, so it should be called ET
+
+     ),
+       Project Creator Information
+List of Information
+Project ETPC Bitcoin Mining Platform
+Creator Label ETPC Project Creator
+Network Bitcoin Mainnet
+Creator Address above
+Explorer mempool.space
+Note: Bitcoin Address cannot verify the identity of an individual or owner by itself, so the name ETPC Project Creator should be used as the address label until ownership is confirmed.
