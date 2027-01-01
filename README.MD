@@ -126,3 +126,129 @@ Visual in this file was generated with Microsoft Copilot.
 
 ETPC Bitcoin Explorer · v1.0.0
 Local Node · Blockchain Verification · REST API
+
+),
+  ETPC Bitcoin Mining Platform Mainnet ASIC v1.0.0
+# Changelog
+
+All notable changes to the **ETPC Bitcoin Mining Platform** will be documented in this file.
+
+This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses https://semver.org/spec/v2.0.0.html for release identifiers.
+
+## [Unreleased]
+
+### Planned
+- Verify ASIC device connectivity and mining endpoint configuration.
+- Document Bitcoin Mainnet connectivity and operational test results.
+- Add reproducible tests, security checks, and monitoring validation.
+
+## [1.0.0] - Release candidate (date pending)
+
+### Added
+- Initial project documentation structure for ETPC Bitcoin Mining Platform.
+- Documentation outline for ASIC setup, Bitcoin Mainnet, architecture, and security.
+- Initial release naming convention: `ETPC Mainnet ASIC Release`.
+
+### Security
+- Repository ignore rules for local secrets, wallet files, credentials, logs, and build artifacts.
+
+### Verification status
+- **Not yet verified:** ASIC mining functionality, Bitcoin Mainnet connectivity, hashrate, payouts, and production readiness.
+- This changelog describes proposed repository contents; it does not certify deployment or mining activity.
+
+> **Release note:** Tag `v1.0.0` should be created only after confirming the files and release scope in the repository. A Git tag is not proof of mining operation.
+
+gitignore
+This file is used to define files and folders that Git should overlook, especially important information of the mining system.
+# ETPC Bitcoin Mining Platform - .gitignore
+# Keep examples and templates versioned; never commit live secrets.
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.secret
+*.secrets
+secrets/
+credentials/
+
+# Private keys, certificates, and wallet credentials
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.wallet
+wallet.dat
+wallets/
+*.seed
+*.mnemonic
+
+# Bitcoin node / mining runtime data
+.bitcoin/
+bitcoin-data/
+blocks/
+chainstate/
+indexes/
+peers.dat
+mempool.dat
+fee_estimates.dat
+*.cookie
+*.pid
+
+# Logs, runtime files and local data
+*.log
+logs/
+*.tmp
+*.temp
+*.cache
+cache/
+tmp/
+*.sqlite
+*.sqlite3
+*.db
+
+# Build output and dependencies
+dist/
+build/
+coverage/
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local overrides
+config/*.local.json
+config/*.private.json
+
+# Note: tracked files are not removed by .gitignore.
+# Review `git status` and `git diff --cached` before committing.
+
+Git Commands for Release v1.0.0
+# ตรวจสอบสถานะ Repository
+git status
+
+# เพิ่มไฟล์
+git add CHANGELOG.md .gitignore
+
+# ตรวจสอบก่อน Commit
+git diff --cached
+
+# สร้าง Commit
+git commit -m "feat(mining): release ETPC Bitcoin Mining Platform Mainnet ASIC"
+
+# สร้าง Release Tag
+git tag -a v1.0.0 -m "ETPC Mainnet ASIC Release"
+
+# Push ขึ้น GitHub
+git push origin main --tags
