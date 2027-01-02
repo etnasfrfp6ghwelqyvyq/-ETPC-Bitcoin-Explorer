@@ -1,0 +1,231 @@
+ETPC Bitcoin Mining Platform v2.0
+A self-hosted, read-only Bitcoin Mainnet and ASIC monitoring starter with FastAPI, Node.js gateway, SQLite telemetry and a browser dashboard.
+Implemented
+FastAPI health endpoint and Bitcoin Core RPC read-only status (getblockcount, getblockchaininfo, getdifficulty).
+ASIC CGMiner-compatible read-only summary query.
+SQLite telemetry ingestion/history.
+BTC production estimator using hashrate, network EH/s, uptime and pool fee.
+Node.js browser gateway/dashboard.
+Automated API tests and Docker Compose.
+Not yet production-verified
+This package has not been connected to your Bitcoin Core node, physical ASIC, or mining pool. Live values require your own private configuration and a reachable node/miner. No mining control commands, wallet signing, payouts, or money transfers are implemented.
+Run locally
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
+In another terminal:
+node gateway/server.mjs
+Open http://127.0.0.1:3000
+Tests
+pytest -q
+Security
+Keep .env private. Never commit credentials.
+Keep Bitcoin Core RPC and ASIC API on localhost or a trusted private network.
+Do not expose ports 8332 or 4028 to the public internet.
+Add authentication, TLS, rate limits and secret management before remote deployment.
+ASIC endpoint only sends CGMiner summary; no restart, config or pool-change commands.
+API
+GET /health
+GET /api/bitcoin/node
+GET /api/asic/summary
+POST /api/telemetry
+GET /api/telemetry/latest
+GET /api/telemetry/history
+GET /api/production/estimate?hashrate_th=200&network_eh=900&pool_fee_pct=2&uptime_pct=100
+
+),
+  TEST-RESULTS.txt
+                  ),
+                    [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                    [100%][0m
+[32m[32m[1m5 passed[0m[32m in 0.61s[0m[0m
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+
+),
+  requirements.txt
+                  ),
+                    fastapi>=0.110,<1
+uvicorn[standard]>=0.27,<1
+pydantic>=2.6,<3
+pytest>=8,<9
+httpx>=0.27,<1
+
+),
+  server.mjs
+            ),
+              import http from "node:http";
+const port = Number(process.env.PORT || 3000);
+const backend = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+const server = http.createServer(async (req,res) => {
+  if (req.url === "/" || req.url === "/index.html") {
+    res.writeHead(200, {"content-type":"text/html; charset=utf-8"});
+    res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ETPC Mining</title><style>body{font:16px system-ui;max-width:850px;margin:40px auto;padding:0 18px;background:#101827;color:#e8eef8}pre{white-space:pre-wrap;background:#1d293b;padding:16px;border-radius:10px}button{padding:10px 16px;border:0;border-radius:8px}</style></head><body><h1>₿ ETPC Bitcoin Mining Platform</h1><p>Read-only Mainnet and ASIC monitoring</p><button onclick="load()">Refresh status</button><pre id="out">Loading…</pre><script>async function load(){let out=document.querySelector('#out');let paths=['/health','/api/bitcoin/node','/api/asic/summary','/api/telemetry/latest'];let data={};for(let p of paths){try{let r=await fetch(p);data[p]={http:r.status,body:await r.json()}}catch(e){data[p]={error:String(e)}}}out.textContent=JSON.stringify(data,null,2)}load()</script></body></html>`);
+    return;
+  }
+  try {
+    const upstream = await fetch(backend + req.url, {method:req.method, headers:{"content-type":req.headers["content-type"] || "application/json"}, body:["GET","HEAD"].includes(req.method)?undefined:await new Promise(resolve=>{let a=[];req.on("data",x=>a.push(x));req.on("end",()=>resolve(Buffer.concat(a)))})});
+    res.writeHead(upstream.status, {"content-type":upstream.headers.get("content-type") || "application/json"});
+    res.end(Buffer.from(await upstream.arrayBuffer()));
+  } catch (e) { res.writeHead(502, {"content-type":"application/json"}); res.end(JSON.stringify({error:"Backend unavailable",detail:String(e)})); }
+});
+server.listen(port,()=>console.log(`ETPC gateway listening on ${port}`));
+
+),
+  test_api.py
+            ),
+              import os
+os.environ["ETPC_DB_PATH"] = "/tmp/etpc-test.db"
+from fastapi.testclient import TestClient
+from backend.app import app
+client = TestClient(app)
+
+def test_health_readonly():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["mode"] == "read-only"
+
+def test_production_estimate():
+    r = client.get("/api/production/estimate", params={"hashrate_th":200,"network_eh":900,"pool_fee_pct":2})
+    assert r.status_code == 200
+    assert r.json()["net_btc_day"] > 0
+    assert abs(r.json()["net_btc_30d"] - r.json()["net_btc_day"]*30) < 1e-12
+
+def test_reject_invalid_network():
+    r = client.get("/api/production/estimate", params={"hashrate_th":200,"network_eh":0})
+    assert r.status_code == 400
+
+def test_save_and_read_telemetry():
+    r = client.post("/api/telemetry", json={"hashrate_th":200,"power_kw":3.5,"accepted":10,"rejected":1})
+    assert r.status_code == 200
+    latest = client.get("/api/telemetry/latest")
+    assert latest.status_code == 200
+    assert latest.json()["hashrate_th"] == 200
+
+def test_history():
+    r = client.get("/api/telemetry/history")
+    assert r.status_code == 200
+    assert isinstance(r.json()["items"], list)
+
+),
+  pytest cache directory
+This directory contains data from the pytest's cache plugin, which provides the --lf and --ff options, as well as the cache fixture.
+Do not commit this to version control.
+See the docs for more information.
+
+),
+  app.py
+        ),
+          import json, os, socket, sqlite3, urllib.request, urllib.error
+from datetime import datetime, timezone
+from typing import Optional
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+DB_PATH = os.getenv("ETPC_DB_PATH", "/data/etpc.db")
+app = FastAPI(title="ETPC Bitcoin Mining API", version="2.0.0", description="Read-only Bitcoin Core and ASIC monitoring")
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","), allow_methods=["GET","POST"], allow_headers=["*"])
+
+def db():
+    os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    con.execute("""CREATE TABLE IF NOT EXISTS telemetry(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, recorded_at TEXT NOT NULL,
+        hashrate_th REAL NOT NULL, power_kw REAL NOT NULL,
+        accepted INTEGER NOT NULL, rejected INTEGER NOT NULL,
+        source TEXT NOT NULL)""")
+    return con
+
+class TelemetryIn(BaseModel):
+    hashrate_th: float = Field(ge=0)
+    power_kw: float = Field(ge=0)
+    accepted: int = Field(default=0, ge=0)
+    rejected: int = Field(default=0, ge=0)
+    source: str = "manual"
+
+def rpc(method, params=None):
+    url, user, password = os.getenv("BTC_RPC_URL"), os.getenv("BTC_RPC_USER"), os.getenv("BTC_RPC_PASSWORD")
+    if not all([url, user, password]):
+        raise RuntimeError("Bitcoin Core RPC is not configured")
+    import base64
+    payload = json.dumps({"jsonrpc":"1.0","id":"etpc","method":method,"params":params or []}).encode()
+    token = base64.b64encode(f"{user}:{password}".encode()).decode()
+    req = urllib.request.Request(url, data=payload, headers={"Authorization":f"Basic {token}","Content-Type":"application/json"})
+    with urllib.request.urlopen(req, timeout=8) as response:
+        body = json.loads(response.read())
+    if body.get("error"):
+        raise RuntimeError(str(body["error"]))
+    return body["result"]
+
+def cgminer_readonly(host, port, command=b'{"command":"summary"}'):
+    # Read-only CGMiner API command. Never sends privileged config/restart commands.
+    with socket.create_connection((host, int(port)), timeout=3) as sock:
+        sock.sendall(command)
+        data = sock.recv(65536)
+    return data.decode("utf-8", errors="replace").strip("\x00")
+
+@app.get("/health")
+def health():
+    return {"service":"ETPC Bitcoin Mining API","status":"ok","network":"bitcoin-mainnet","mode":"read-only","rpc_configured":bool(os.getenv("BTC_RPC_URL") and os.getenv("BTC_RPC_USER") and os.getenv("BTC_RPC_PASSWORD"))}
+
+@app.get("/api/bitcoin/node")
+def node_status():
+    try:
+        return {"network":"mainnet","blocks":rpc("getblockcount"),"chain":rpc("getblockchaininfo").get("chain"),"difficulty":rpc("getdifficulty")}
+    except Exception as e:
+        raise HTTPException(503, detail=f"Bitcoin Core unavailable: {e}")
+
+@app.get("/api/asic/summary")
+def asic_summary():
+    host, port = os.getenv("ASIC_HOST"), os.getenv("ASIC_PORT", "4028")
+    if not host:
+        raise HTTPException(503, detail="ASIC_HOST is not configured")
+    try:
+        return {"source":"cgminer-read-only","host":host,"summary":json.loads(cgminer_readonly(host, port))}
+    except Exception as e:
+        raise HTTPException(502, detail=f"ASIC read failed: {e}")
+
+@app.post("/api/telemetry")
+def save_telemetry(item: TelemetryIn):
+    stamp = datetime.now(timezone.utc).isoformat()
+    with db() as con:
+        cur = con.execute("INSERT INTO telemetry(recorded_at,hashrate_th,power_kw,accepted,rejected,source) VALUES(?,?,?,?,?,?)",
+            (stamp,item.hashrate_th,item.power_kw,item.accepted,item.rejected,item.source))
+        row_id = cur.lastrowid
+    return {"id":row_id,"recorded_at":stamp,"status":"saved"}
+
+@app.get("/api/telemetry/latest")
+def latest():
+    with db() as con:
+        row = con.execute("SELECT * FROM telemetry ORDER BY id DESC LIMIT 1").fetchone()
+    return dict(row) if row else {"status":"no_data"}
+
+@app.get("/api/production/estimate")
+def production_estimate(hashrate_th: float, network_eh: float = 900, pool_fee_pct: float = 2, uptime_pct: float = 100):
+    if hashrate_th < 0 or network_eh <= 0 or not 0 <= pool_fee_pct <= 100 or not 0 <= uptime_pct <= 100:
+        raise HTTPException(400, detail="Invalid calculation inputs")
+    # Approximation: 144 blocks/day * 3.125 BTC subsidy. Excludes transaction fees.
+    gross = (hashrate_th * 1e12 / (network_eh * 1e18)) * 144 * 3.125 * uptime_pct / 100
+    net = gross * (1 - pool_fee_pct / 100)
+    return {"hashrate_th":hashrate_th,"network_eh":network_eh,"uptime_pct":uptime_pct,
+            "gross_btc_day":gross,"net_btc_day":net,"net_btc_30d":net*30,
+            "assumptions":{"blocks_per_day":144,"block_subsidy_btc":3.125,"pool_fee_pct":pool_fee_pct}}
+
+@app.get("/api/telemetry/history")
+def history(limit: int = 100):
+    limit = max(1, min(limit, 1000))
+    with db() as con:
+        rows = con.execute("SELECT * FROM telemetry ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return {"items":[dict(x) for x in rows]}
